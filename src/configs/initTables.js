@@ -1,19 +1,46 @@
 const pool = require("../services/db");
 
-const SQLSTATEMENT = `
-    DROP TABLE IF EXISTS User, WellnessChallenge, UserCompletion,
-    DogConsumable, UserConsumable, Consumable,
-    BlindBox, ShopBox, Dog;
+const PW_123456_HASH =
+  "$2b$10$t8UypnrwLjKi6hFwHSSi1OvBWVN8SCcgV6tim99VUp0KE7JI7hOY6"; // bcrypt hash for "123456" as password for admin and sample users
 
-    CREATE TABLE User (
+const SQLSTATEMENT = `
+  -- ============================================================
+  -- DROP TABLES (ONE BY ONE)
+  -- ============================================================
+  DROP TABLE IF EXISTS UserPresent;
+  DROP TABLE IF EXISTS UserCompletionMeta;
+  DROP TABLE IF EXISTS ChallengeRequest;
+  DROP TABLE IF EXISTS Review;
+  DROP TABLE IF EXISTS UserAuth;
+  DROP TABLE IF EXISTS UserCompletion;
+  DROP TABLE IF EXISTS WellnessChallenge;
+  DROP TABLE IF EXISTS DogConsumable;
+  DROP TABLE IF EXISTS UserConsumable;
+  DROP TABLE IF EXISTS Consumable;
+  DROP TABLE IF EXISTS BlindBox;
+  DROP TABLE IF EXISTS ShopBox;
+  DROP TABLE IF EXISTS Dog;
+  DROP TABLE IF EXISTS User;
+
+  -- ============================================================
+  --  CA1 TABLES (UNCHANGED)
+  -- ============================================================
+
+  -- ----------------------------
+  -- TABLE: User
+  -- ----------------------------
+  CREATE TABLE User (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(255) NOT NULL UNIQUE,
     points INT NOT NULL DEFAULT 0,
     lifetime_points INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
+  );
 
-    CREATE TABLE WellnessChallenge (
+  -- ----------------------------
+  -- TABLE: WellnessChallenge
+  -- ----------------------------
+  CREATE TABLE WellnessChallenge (
     challenge_id INT AUTO_INCREMENT PRIMARY KEY,
     creator_id INT NOT NULL,
     description TEXT NOT NULL,
@@ -21,120 +48,224 @@ const SQLSTATEMENT = `
     category VARCHAR(20) NOT NULL,
     xp_reward INT NOT NULL DEFAULT 0,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
+  );
 
-    CREATE TABLE Dog (
+  -- ----------------------------
+  -- TABLE: UserCompletion
+  -- ----------------------------
+  CREATE TABLE UserCompletion (
+    completion_id INT AUTO_INCREMENT PRIMARY KEY,
+    challenge_id INT NOT NULL,
+    user_id INT NOT NULL,
+    completed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  -- ============================================================
+  --  CA2 TABLES
+  -- ============================================================
+
+  -- ----------------------------
+  -- TABLE: UserAuth
+  -- ----------------------------
+  CREATE TABLE UserAuth (
+    auth_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL UNIQUE,
+    email VARCHAR(255) UNIQUE NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    is_admin TINYINT(1) NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  -- ----------------------------
+  -- TABLE: UserCompletionMeta
+  -- ----------------------------
+  CREATE TABLE UserCompletionMeta (
+    completion_id INT PRIMARY KEY,
+    dog_id INT NULL,
+    details TEXT
+  );
+
+  -- ----------------------------
+  -- TABLE: Review
+  -- ----------------------------
+  CREATE TABLE Review (
+    review_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    challenge_id INT NOT NULL,
+    rating INT NOT NULL,
+    comment TEXT,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  -- ----------------------------
+  -- TABLE: ChallengeRequest
+  -- ----------------------------
+  CREATE TABLE ChallengeRequest (
+    request_id INT AUTO_INCREMENT PRIMARY KEY,
+    requester_id INT NOT NULL,
+    description TEXT NOT NULL,
+    points INT NOT NULL DEFAULT 0,
+    category VARCHAR(20) NOT NULL,
+    xp_reward INT NOT NULL DEFAULT 0,
+    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+    decided_by INT NULL,
+    decided_at DATETIME NULL,
+    decision_reason VARCHAR(255) NULL,
+    approved_challenge_id INT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+
+  -- ----------------------------
+  -- TABLE: Dog
+  -- ----------------------------
+  CREATE TABLE Dog (
     dog_id INT AUTO_INCREMENT PRIMARY KEY,
     owner_id INT NOT NULL,
     dog_num INT NOT NULL,
     nickname VARCHAR(120),
     xp INT NOT NULL DEFAULT 0
-    );
+  );
 
-    CREATE TABLE UserCompletion (
-    completion_id INT AUTO_INCREMENT PRIMARY KEY,
-    challenge_id INT NOT NULL,
+  -- ----------------------------
+  -- TABLE: UserPresent
+  -- Stores purchased blindboxes that have NOT been opened yet.
+  -- No dog is assigned until user opens in Dog House (dogs.html).
+  -- NO FOREIGN KEYS (CA compliance).
+  -- ----------------------------
+  CREATE TABLE UserPresent (
+    present_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
-    completed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    dog_id INT NULL,
-    details TEXT
-    );
+    box_id INT NOT NULL,
+    purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    opened_at DATETIME NULL
+  );
 
-    CREATE TABLE ShopBox (
+  -- ----------------------------
+  -- TABLE: ShopBox
+  -- ----------------------------
+  CREATE TABLE ShopBox (
     box_id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(120) NOT NULL UNIQUE,
+    name VARCHAR(120) NOT NULL,
     price INT NOT NULL
-    );
+  );
 
-    CREATE TABLE BlindBox (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+  -- ----------------------------
+  -- TABLE: BlindBox
+  -- ----------------------------
+  CREATE TABLE BlindBox (
+    blind_id INT AUTO_INCREMENT PRIMARY KEY,
     box_id INT NOT NULL,
     dog_num INT NOT NULL,
     dog_breed VARCHAR(120) NOT NULL,
     dog_rarity VARCHAR(20) NOT NULL
-    );
+  );
 
-    CREATE TABLE Consumable (
+  -- ----------------------------
+  -- TABLE: Consumable
+  -- ----------------------------
+  CREATE TABLE Consumable (
     consumable_id INT AUTO_INCREMENT PRIMARY KEY,
-    name VARCHAR(120) NOT NULL UNIQUE,
+    name VARCHAR(120) NOT NULL,
     price INT NOT NULL,
-    xp INT NOT NULL DEFAULT 0
-    );
+    xp_gain INT NOT NULL DEFAULT 0,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
 
-    CREATE TABLE UserConsumable (
-    userconsume_id INT AUTO_INCREMENT PRIMARY KEY,
+  -- ----------------------------
+  -- TABLE: UserConsumable
+  -- ----------------------------
+  CREATE TABLE UserConsumable (
+    user_consumable_id INT AUTO_INCREMENT PRIMARY KEY,
     user_id INT NOT NULL,
     consumable_id INT NOT NULL,
-    qty INT NOT NULL DEFAULT 0
-    );
+    quantity INT NOT NULL DEFAULT 0
+  );
 
-    CREATE TABLE DogConsumable (
-    dogconsume_id INT AUTO_INCREMENT PRIMARY KEY,
+  -- ----------------------------
+  -- TABLE: DogConsumable
+  -- ----------------------------
+  CREATE TABLE DogConsumable (
+    dog_consumable_id INT AUTO_INCREMENT PRIMARY KEY,
     dog_id INT NOT NULL,
     consumable_id INT NOT NULL,
     used_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-    );
+  );
 
+  -- ============================================================
+  -- SEED DATA
+  -- ============================================================
 
-    INSERT INTO User (username, points, lifetime_points) VALUES
-        ('alice', 200, 200),
-        ('ben', 120, 180),
-        ('chloe', 80, 80);
+  -- ----------------------------
+  -- SEED: User
+  -- ----------------------------
+  INSERT INTO User (user_id, username, points, lifetime_points) VALUES
+    (1, 'admin', 500, 500),
+    (2, 'alice', 200, 200),
+    (3, 'ben',   120, 180),
+    (4, 'chloe',  80,  80);
 
-    INSERT INTO WellnessChallenge (creator_id, description, points, category, xp_reward) VALUES
-        (1, 'Walk 1 km', 0, 'CARDIO', 15),
-        (1, 'Cycle 2 km', 0, 'CARDIO', 25),
-        (2, 'Hand workout (10 mins)', 30, 'STRENGTH', 0),
-        (2, 'Leg workout (10 mins)', 40, 'STRENGTH', 0),
-        (3, 'Full body workout (15 mins)', 60, 'STRENGTH', 0);
+  -- ----------------------------
+  -- SEED: UserAuth
+  -- ----------------------------
+  INSERT INTO UserAuth (user_id, email, password_hash, is_admin) VALUES
+    (1, 'admin@pawfect.local', '${PW_123456_HASH}', 1),
+    (2, 'alice@pawfect.local', '${PW_123456_HASH}', 0),
+    (3, 'ben@pawfect.local',   '${PW_123456_HASH}', 0),
+    (4, 'chloe@pawfect.local', '${PW_123456_HASH}', 0);
 
-    INSERT INTO ShopBox (name, price) VALUES
-        ('Basic Dog Box', 50),
-        ('Rare Dog Box', 120);
+  -- ----------------------------
+  -- SEED: WellnessChallenge
+  -- ----------------------------
+  INSERT INTO WellnessChallenge (creator_id, description, points, category, xp_reward) VALUES
+    (1, 'Run 2km', 0, 'CARDIO', 20),
+    (1, 'Run 1km', 0, 'CARDIO', 10),
+    (1, 'Leg workout (10 mins)', 40, 'STRENGTH', 0),
+    (1, 'Full body workout (15 mins)', 60, 'STRENGTH', 0);
 
-    INSERT INTO BlindBox (box_id, dog_num, dog_breed, dog_rarity) VALUES
-        (1, 101, 'Shiba Inu', 'COMMON'),
-        (1, 102, 'Corgi', 'COMMON'),
-        (1, 103, 'Beagle', 'COMMON'),
-        (1, 201, 'Golden Retriever', 'RARE'),
-        (1, 202, 'Border Collie', 'RARE'),
+  -- ----------------------------
+  -- SEED: ShopBox
+  -- ----------------------------
+  INSERT INTO ShopBox (name, price) VALUES
+    ('Basic Dog Box', 50),
+    ('Rare Dog Box', 120);
 
-        (2, 201, 'Golden Retriever', 'RARE'),
-        (2, 202, 'Border Collie', 'RARE'),
-        (2, 301, 'Samoyed', 'EPIC'),
-        (2, 302, 'Husky', 'EPIC'),
-        (2, 401, 'Snoopy', 'LEGENDARY');
+  -- ----------------------------
+  -- SEED: BlindBox
+  -- ----------------------------
+  INSERT INTO BlindBox (box_id, dog_num, dog_breed, dog_rarity) VALUES
+    (1, 101, 'Shiba Inu', 'COMMON'),
+    (1, 102, 'Corgi', 'COMMON'),
+    (1, 103, 'Beagle', 'COMMON'),
+    (1, 201, 'Golden Retriever', 'RARE'),
+    (1, 202, 'Border Collie', 'RARE'),
+    (2, 201, 'Poodle', 'RARE'),
+    (2, 202, 'Huskey', 'RARE'),
+    (2, 301, 'Samoyed', 'EPIC'),
+    (2, 401, 'Snoopy', 'LEGENDARY');
 
-    INSERT INTO Consumable (name, price, xp) VALUES
-        ('Kibble', 10, 2),
-        ('Chicken Treat', 20, 5),
-        ('Premium Meal', 50, 15);
+  -- ----------------------------
+  -- SEED: Dog
+  -- ----------------------------
+  INSERT INTO Dog (owner_id, dog_num, nickname, xp) VALUES
+    (1, 101, 'Mochi', 10),
+    (1, 201, 'Sunny', 25),
+    (2, 102, 'Biscuit', 5);
 
-    INSERT INTO Dog (owner_id, dog_num, nickname, xp) VALUES
-        (1, 101, 'Mochi', 10),
-        (1, 201, 'Sunny', 25),
-        (2, 102, 'Biscuit', 5);
-
-    INSERT INTO UserCompletion (challenge_id, user_id, dog_id, details) VALUES
-        (1, 1, 1, 'Walked around the park'),
-        (3, 1, NULL, 'Did hand workout at home'),
-        (2, 2, 3, 'Cycled near the river');
-
-    INSERT INTO UserConsumable (user_id, consumable_id, qty) VALUES
-        (1, 1, 5),
-        (1, 2, 2),
-        (2, 1, 3);
-
-    INSERT INTO DogConsumable (dog_id, consumable_id) VALUES
-        (1, 2),
-        (3, 1);
+  -- ----------------------------
+  -- SEED: Consumable
+  -- ----------------------------
+  INSERT INTO Consumable (name, price, xp_gain) VALUES
+    ('Chicken Leg', 30, 10),
+    ('Protein Treats', 60, 25),
+    ('Golden Bone', 120, 60);
 `;
 
-pool.query(SQLSTATEMENT, (error, results, fields) => {
+pool.query(SQLSTATEMENT, (error) => {
   if (error) {
     console.error("Error creating tables:", error);
+    process.exit(1);
   } else {
-    console.log("Tables created successfully:", results);
+    console.log("Tables created successfully");
+    process.exit(0);
   }
-  process.exit();
 });

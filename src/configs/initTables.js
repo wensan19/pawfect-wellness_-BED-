@@ -231,6 +231,8 @@ const SQLSTATEMENT = `
 
   -- ----------------------------
   -- SEED: BlindBox
+  -- FIX: dog_num must be UNIQUE per breed
+  -- Otherwise Dog -> BlindBox join becomes ambiguous and may display wrong breed.
   -- ----------------------------
   INSERT INTO BlindBox (box_id, dog_num, dog_breed, dog_rarity) VALUES
     (1, 101, 'Shiba Inu', 'COMMON'),
@@ -238,8 +240,10 @@ const SQLSTATEMENT = `
     (1, 103, 'Beagle', 'COMMON'),
     (1, 201, 'Golden Retriever', 'RARE'),
     (1, 202, 'Border Collie', 'RARE'),
-    (2, 201, 'Poodle', 'RARE'),
-    (2, 202, 'Huskey', 'RARE'),
+
+    -- ✅ Updated unique dog_num for Box 2 RARE dogs (no duplicates with Box 1)
+    (2, 203, 'Poodle', 'RARE'),
+    (2, 204, 'Huskey', 'RARE'),
     (2, 301, 'Samoyed', 'EPIC'),
     (2, 401, 'Snoopy', 'LEGENDARY');
 

@@ -1,7 +1,7 @@
 const pool = require("../services/db");
 
 const PW_123456_HASH =
-  "$2b$10$t8UypnrwLjKi6hFwHSSi1OvBWVN8SCcgV6tim99VUp0KE7JI7hOY6"; // bcrypt hash for "123456" as password for admin and sample users
+  "$2b$10$t8UypnrwLjKi6hFwHSSi1OvBWVN8SCcgV6tim99VUp0KE7JI7hOY6"; // bcrypt hash for "123456" as password for admin + sample users
 
 const SQLSTATEMENT = `
   -- ============================================================
@@ -10,7 +10,6 @@ const SQLSTATEMENT = `
   DROP TABLE IF EXISTS UserPresent;
   DROP TABLE IF EXISTS UserCompletionMeta;
   DROP TABLE IF EXISTS ChallengeRequest;
-  DROP TABLE IF EXISTS Review;
   DROP TABLE IF EXISTS UserAuth;
   DROP TABLE IF EXISTS UserCompletion;
   DROP TABLE IF EXISTS WellnessChallenge;
@@ -86,18 +85,6 @@ const SQLSTATEMENT = `
   );
 
   -- ----------------------------
-  -- TABLE: Review
-  -- ----------------------------
-  CREATE TABLE Review (
-    review_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    challenge_id INT NOT NULL,
-    rating INT NOT NULL,
-    comment TEXT,
-    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-
-  -- ----------------------------
   -- TABLE: ChallengeRequest
   -- ----------------------------
   CREATE TABLE ChallengeRequest (
@@ -127,20 +114,6 @@ const SQLSTATEMENT = `
   );
 
   -- ----------------------------
-  -- TABLE: UserPresent
-  -- Stores purchased blindboxes that have NOT been opened yet.
-  -- No dog is assigned until user opens in Dog House (dogs.html).
-  -- NO FOREIGN KEYS (CA compliance).
-  -- ----------------------------
-  CREATE TABLE UserPresent (
-    present_id INT AUTO_INCREMENT PRIMARY KEY,
-    user_id INT NOT NULL,
-    box_id INT NOT NULL,
-    purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    opened_at DATETIME NULL
-  );
-
-  -- ----------------------------
   -- TABLE: ShopBox
   -- ----------------------------
   CREATE TABLE ShopBox (
@@ -158,6 +131,20 @@ const SQLSTATEMENT = `
     dog_num INT NOT NULL,
     dog_breed VARCHAR(120) NOT NULL,
     dog_rarity VARCHAR(20) NOT NULL
+  );
+
+  -- ----------------------------
+  -- TABLE: UserPresent
+  -- Stores purchased blindboxes that have NOT been opened yet.
+  -- No dog is assigned until user opens in Dog House (dogs.html).
+  -- NO FOREIGN KEYS (CA compliance).
+  -- ----------------------------
+  CREATE TABLE UserPresent (
+    present_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    box_id INT NOT NULL,
+    purchased_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    opened_at DATETIME NULL
   );
 
   -- ----------------------------
@@ -231,8 +218,7 @@ const SQLSTATEMENT = `
 
   -- ----------------------------
   -- SEED: BlindBox
-  -- FIX: dog_num must be UNIQUE per breed
-  -- Otherwise Dog -> BlindBox join becomes ambiguous and may display wrong breed.
+  -- Ensure dog_num values are unique across entries to avoid ambiguous joins.
   -- ----------------------------
   INSERT INTO BlindBox (box_id, dog_num, dog_breed, dog_rarity) VALUES
     (1, 101, 'Shiba Inu', 'COMMON'),
@@ -241,9 +227,9 @@ const SQLSTATEMENT = `
     (1, 201, 'Golden Retriever', 'RARE'),
     (1, 202, 'Border Collie', 'RARE'),
 
-    -- ✅ Updated unique dog_num for Box 2 RARE dogs (no duplicates with Box 1)
+    -- Box 2 (unique dog_num, no duplicates with Box 1)
     (2, 203, 'Poodle', 'RARE'),
-    (2, 204, 'Huskey', 'RARE'),
+    (2, 204, 'Husky', 'RARE'),
     (2, 301, 'Samoyed', 'EPIC'),
     (2, 401, 'Snoopy', 'LEGENDARY');
 

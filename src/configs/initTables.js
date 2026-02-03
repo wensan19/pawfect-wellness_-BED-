@@ -238,8 +238,7 @@ const SQLSTATEMENT = `
   -- ----------------------------
   INSERT INTO Dog (owner_id, dog_num, nickname, xp) VALUES
     (1, 101, 'Mochi', 10),
-    (1, 201, 'Sunny', 25),
-    (2, 102, 'Biscuit', 5);
+    (1, 201, 'Sunny', 25);
 
   -- ----------------------------
   -- SEED: Consumable

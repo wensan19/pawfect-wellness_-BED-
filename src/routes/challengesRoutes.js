@@ -4,66 +4,67 @@ const router = express.Router();
 const validate = require("../middleware/validate");
 const challengesController = require("../controllers/challengesController");
 const completionController = require("../controllers/userCompletionController");
+const jwtMiddleware = require("../middleware/jwtMiddleware");
 
-// POST /challenges
-router.post(
-  "/",
-  validate.requireBodyFields(["description", "user_id", "points"]),
-  validate.requireNonEmptyStringBody("description"),
-  validate.requireIntBody("user_id"),
-  validate.requireIntBody("points"),
-  challengesController.createChallenge
-);
-
-// GET /challenges
+// GET all challenges (public read)
 router.get("/", challengesController.getAllChallenges);
 
-// PUT /challenges/:challenge_id
+// Create challenge (admin only)
+router.post(
+  "/",
+  jwtMiddleware.verifyToken,
+  jwtMiddleware.requireAdmin,
+  validate.requireNonEmptyStringBody("description"),
+  challengesController.createChallenge,
+);
+
+// Update challenge (OWNER OR ADMIN)
 router.put(
   "/:challenge_id",
-  validate.requireIntParam("challenge_id"),
-  validate.requireBodyFields(["user_id", "description", "points"]),
-  validate.requireIntBody("user_id"),
+  jwtMiddleware.verifyToken,
+  validate.requirePositiveIntParam("challenge_id"),
   validate.requireNonEmptyStringBody("description"),
-  validate.requireIntBody("points"),
   challengesController.checkChallengeExists,
-  challengesController.checkChallengeOwner,
+  challengesController.checkChallengeOwnerOrAdmin,
   challengesController.updateChallenge,
-  challengesController.getUpdatedChallenge
+  challengesController.getUpdatedChallenge,
 );
 
-// DELETE /challenges/:challenge_id
+// Delete challenge (OWNER OR ADMIN)
 router.delete(
   "/:challenge_id",
-  validate.requireIntParam("challenge_id"),
+  jwtMiddleware.verifyToken,
+  jwtMiddleware.attachUserIdToBody,
+  validate.requirePositiveIntParam("challenge_id"),
   challengesController.checkChallengeExists,
+  challengesController.checkChallengeOwnerOrAdmin,
   challengesController.deleteChallengeCompletions,
-  challengesController.deleteChallenge
+  challengesController.deleteChallenge,
 );
 
-// POST /challenges/:challenge_id  create completion
+// COMPLETE challenge
+// CHANGE: remove "requireDogIdIfCardio" and "checkDogExistsAndOwned"
+// so CARDIO completion will still work AND backend will add XP to ALL dogs by owner_id
 router.post(
   "/:challenge_id",
-  validate.requireIntParam("challenge_id"),
-  validate.requireBodyFields(["user_id", "details"]),
-  validate.requireIntBody("user_id"),
-  validate.requireNonEmptyStringBody("details"),
+  jwtMiddleware.verifyToken,
+  jwtMiddleware.attachUserIdToBody,
+  validate.requirePositiveIntParam("challenge_id"),
+
+  // optional: validate.requireNonEmptyStringBody("details"),
+
   completionController.checkUserExists,
   completionController.checkChallengeExists,
-  completionController.requireDogIdIfCardio,
-  completionController.checkDogExistsAndOwned,
+
   completionController.checkAlreadyCompleted,
   completionController.createCompletion,
+  completionController.createCompletionMeta,
   completionController.applyRewardByCategory,
-  completionController.getCreatedCompletion
-);
 
-// GET /challenges/:challenge_id  list attempts
-router.get(
-  "/:challenge_id",
-  validate.requireIntParam("challenge_id"),
-  completionController.checkChallengeExists,
-  completionController.getAttemptsByChallenge
+  completionController.getCreatedCompletion,
+  completionController.loadUpdatedUser,
+  completionController.loadUpdatedDogs,
+  completionController.sendCompletionResponse,
 );
 
 module.exports = router;

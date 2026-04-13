@@ -10,7 +10,7 @@ const database = pool.config.connectionConfig.database;
 
 // ##############################################################
 // SET DATABASE NAME TO NULL IN POOL CONFIG
-// 
+//
 // This is necessary because the database must be created
 // ##############################################################
 pool.config.connectionConfig.database = null; // set database to null to create the database
@@ -28,11 +28,11 @@ const CREATE_DB_SQL = `CREATE DATABASE IF NOT EXISTS ${database}`;
 // ##############################################################
 pool.query(CHECK_DB_SQL, (error, results) => {
   if (error) {
-    console.error('Error checking database:', error);
+    console.error("Error checking database:", error);
     connection.release();
     return;
   }
-  console.log('results:', results);
+  console.log("results:", results);
   if (results.length === 0) {
     // If database does not exist, create it
     console.log(`Database "${database}" does not exists`);
@@ -45,8 +45,7 @@ pool.query(CHECK_DB_SQL, (error, results) => {
       }
       process.exit();
     });
-  }
-  else {
+  } else {
     // Database already exists
     console.log(`Database "${database}" already exists`);
     process.exit();

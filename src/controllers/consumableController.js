@@ -1,23 +1,20 @@
 const consumableModel = require("../models/consumableModel");
 const userModel = require("../models/userModel");
 const dogModel = require("../models/dogModel");
+const respond = require("../respond"); // ✅ add this
 
-module.exports.listConsumables = (req, res, next) => {
-  const callback = (error, results, fields) => {
+module.exports.listConsumables = (req, res) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error listConsumables:", error);
-      res.status(500).json(error);
-    } else {
-      res.status(200).json(results);
+      return respond.serverError(res, error, "Error listConsumables");
     }
+    return respond.ok(res, results, "OK");
   };
 
   consumableModel.selectAllConsumables(callback);
 };
 
-// to buy consumable
-// POST /consumables/buy  body: { user_id, consumable_id, qty }
-
+// POST /consumables/buy body: { user_id, consumable_id, qty }
 module.exports.checkBuyConsumableInputs = (req, res, next) => {
   if (
     !req.body ||
@@ -25,10 +22,10 @@ module.exports.checkBuyConsumableInputs = (req, res, next) => {
     req.body.consumable_id === undefined ||
     req.body.qty === undefined
   ) {
-    res
-      .status(400)
-      .json({ message: "Error: user_id, consumable_id or qty is undefined" });
-    return;
+    return respond.badRequest(
+      res,
+      "Error: user_id, consumable_id or qty is undefined",
+    );
   }
 
   const userId = parseInt(req.body.user_id, 10);
@@ -36,43 +33,36 @@ module.exports.checkBuyConsumableInputs = (req, res, next) => {
   const qty = parseInt(req.body.qty, 10);
 
   if (Number.isNaN(userId) || userId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: user_id must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: user_id must be a positive number");
   }
   if (Number.isNaN(consumableId) || consumableId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: consumable_id must be a positive number" });
-    return;
+    return respond.badRequest(
+      res,
+      "Error: consumable_id must be a positive number",
+    );
   }
   if (Number.isNaN(qty) || qty <= 0) {
-    res.status(400).json({ message: "Error: qty must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: qty must be a positive number");
   }
 
   req.userId = userId;
   req.consumableId = consumableId;
   req.qty = qty;
-  next();
+  return next();
 };
 
 module.exports.loadUserForBuy = (req, res, next) => {
   const data = { user_id: req.userId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadUserForBuy:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "User not found" });
-      } else {
-        req.user = results[0];
-        next();
-      }
+      return respond.serverError(res, error, "Error loadUserForBuy");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "User not found");
+    }
+    req.user = results[0];
+    return next();
   };
 
   userModel.selectUserById(data, callback);
@@ -81,19 +71,16 @@ module.exports.loadUserForBuy = (req, res, next) => {
 module.exports.loadConsumableForBuy = (req, res, next) => {
   const data = { consumable_id: req.consumableId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadConsumableForBuy:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "Consumable not found" });
-      } else {
-        req.item = results[0];
-        req.totalPrice = req.item.price * req.qty;
-        next();
-      }
+      return respond.serverError(res, error, "Error loadConsumableForBuy");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Consumable not found");
+    }
+    req.item = results[0];
+    req.totalPrice = req.item.price * req.qty;
+    return next();
   };
 
   consumableModel.selectConsumableById(data, callback);
@@ -101,22 +88,19 @@ module.exports.loadConsumableForBuy = (req, res, next) => {
 
 module.exports.checkEnoughPointsForBuy = (req, res, next) => {
   if (req.user.points < req.totalPrice) {
-    res.status(403).json({ message: "Insufficient Coins" });
-    return;
+    return respond.forbidden(res, "Insufficient Coins");
   }
-  next();
+  return next();
 };
 
 module.exports.deductPointsForBuy = (req, res, next) => {
   const data = { user_id: req.userId, amount: req.totalPrice };
 
-  const callback = (error, results, fields) => {
+  const callback = (error) => {
     if (error) {
-      console.error("Error deductPointsForBuy:", error);
-      res.status(500).json(error);
-    } else {
-      next();
+      return respond.serverError(res, error, "Error deductPointsForBuy");
     }
+    return next();
   };
 
   userModel.deductUserPoints(data, callback);
@@ -125,20 +109,24 @@ module.exports.deductPointsForBuy = (req, res, next) => {
 module.exports.loadUserConsumableRowForBuy = (req, res, next) => {
   const data = { user_id: req.userId, consumable_id: req.consumableId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadUserConsumableRowForBuy:", error);
-      res.status(500).json(error);
-    } else {
-      req.userConsumableRow = results.length === 0 ? null : results[0];
-      next();
+      return respond.serverError(
+        res,
+        error,
+        "Error loadUserConsumableRowForBuy",
+      );
     }
+    req.userConsumableRow =
+      !results || results.length === 0 ? null : results[0];
+    return next();
   };
 
   consumableModel.selectUserConsumable(data, callback);
 };
 
 module.exports.upsertUserConsumableQtyForBuy = (req, res, next) => {
+  // insert
   if (req.userConsumableRow === null) {
     const data = {
       user_id: req.userId,
@@ -146,59 +134,56 @@ module.exports.upsertUserConsumableQtyForBuy = (req, res, next) => {
       qty: req.qty,
     };
 
-    const callback = (error, results, fields) => {
+    const callback = (error) => {
       if (error) {
-        console.error("Error insertUserConsumable:", error);
-        res.status(500).json(error);
-      } else {
-        next();
+        return respond.serverError(res, error, "Error insertUserConsumable");
       }
+      return next();
     };
 
-    consumableModel.insertUserConsumable(data, callback);
-    return;
+    return consumableModel.insertUserConsumable(data, callback);
   }
 
+  // update
   const newQty = req.userConsumableRow.qty + req.qty;
   const data = {
     userconsume_id: req.userConsumableRow.userconsume_id,
     qty: newQty,
   };
 
-  const callback = (error, results, fields) => {
+  const callback = (error) => {
     if (error) {
-      console.error("Error updateUserConsumableQty:", error);
-      res.status(500).json(error);
-    } else {
-      next();
+      return respond.serverError(res, error, "Error updateUserConsumableQty");
     }
+    return next();
   };
 
-  consumableModel.updateUserConsumableQty(data, callback);
+  return consumableModel.updateUserConsumableQty(data, callback);
 };
 
-module.exports.sendBuyConsumableResponse = (req, res, next) => {
-  res.status(201).json({
-    message: "Consumable purchased successfully",
-    consumable_id: req.consumableId,
-    qty: req.qty,
-    total_spent: req.totalPrice,
-  });
+module.exports.sendBuyConsumableResponse = (req, res) => {
+  return respond.created(
+    res,
+    {
+      consumable_id: req.consumableId,
+      qty: req.qty,
+      total_spent: req.totalPrice,
+    },
+    "Consumable purchased successfully",
+  );
 };
 
-// feed dog
-// POST /dogs/:dog_id/feed  body: { user_id, consumable_id }
-
+// POST /dogs/:dog_id/feed body: { user_id, consumable_id }
 module.exports.checkFeedDogInputs = (req, res, next) => {
   if (
     !req.body ||
     req.body.user_id === undefined ||
     req.body.consumable_id === undefined
   ) {
-    res
-      .status(400)
-      .json({ message: "Error: user_id or consumable_id is undefined" });
-    return;
+    return respond.badRequest(
+      res,
+      "Error: user_id or consumable_id is undefined",
+    );
   }
 
   const dogId = parseInt(req.params.dog_id, 10);
@@ -206,73 +191,60 @@ module.exports.checkFeedDogInputs = (req, res, next) => {
   const consumableId = parseInt(req.body.consumable_id, 10);
 
   if (Number.isNaN(dogId) || dogId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: dog_id must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: dog_id must be a positive number");
   }
   if (Number.isNaN(userId) || userId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: user_id must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: user_id must be a positive number");
   }
   if (Number.isNaN(consumableId) || consumableId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: consumable_id must be a positive number" });
-    return;
+    return respond.badRequest(
+      res,
+      "Error: consumable_id must be a positive number",
+    );
   }
 
   req.dogId = dogId;
   req.userId = userId;
   req.consumableId = consumableId;
-  next();
+  return next();
 };
 
 module.exports.loadDogForFeed = (req, res, next) => {
   const data = { dog_id: req.dogId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadDogForFeed:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "Dog not found" });
-      } else {
-        req.dog = results[0];
-        next();
-      }
+      return respond.serverError(res, error, "Error loadDogForFeed");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Dog not found");
+    }
+    req.dog = results[0];
+    return next();
   };
 
   dogModel.selectDogById(data, callback);
 };
 
 module.exports.checkFeedDogOwner = (req, res, next) => {
-  if (req.dog.owner_id != req.userId) {
-    res.status(403).json({ message: "Forbidden: not correct owner" });
-    return;
+  if (String(req.dog.owner_id) !== String(req.userId)) {
+    return respond.forbidden(res, "Forbidden: not correct owner");
   }
-  next();
+  return next();
 };
 
 module.exports.loadConsumableForFeed = (req, res, next) => {
   const data = { consumable_id: req.consumableId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadConsumableForFeed:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "Consumable not found" });
-      } else {
-        req.item = results[0];
-        next();
-      }
+      return respond.serverError(res, error, "Error loadConsumableForFeed");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Consumable not found");
+    }
+    req.item = results[0];
+    return next();
   };
 
   consumableModel.selectConsumableById(data, callback);
@@ -281,18 +253,15 @@ module.exports.loadConsumableForFeed = (req, res, next) => {
 module.exports.loadUserConsumableForFeed = (req, res, next) => {
   const data = { user_id: req.userId, consumable_id: req.consumableId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadUserConsumableForFeed:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0 || results[0].qty <= 0) {
-        res.status(403).json({ message: "Insufficient Consumables" });
-      } else {
-        req.userConsumableRow = results[0];
-        next();
-      }
+      return respond.serverError(res, error, "Error loadUserConsumableForFeed");
     }
+    if (!results || results.length === 0 || results[0].qty <= 0) {
+      return respond.forbidden(res, "Insufficient Consumables");
+    }
+    req.userConsumableRow = results[0];
+    return next();
   };
 
   consumableModel.selectUserConsumable(data, callback);
@@ -301,13 +270,15 @@ module.exports.loadUserConsumableForFeed = (req, res, next) => {
 module.exports.decrementConsumableQtyForFeed = (req, res, next) => {
   const data = { user_id: req.userId, consumable_id: req.consumableId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error) => {
     if (error) {
-      console.error("Error decrementConsumableQtyForFeed:", error);
-      res.status(500).json(error);
-    } else {
-      next();
+      return respond.serverError(
+        res,
+        error,
+        "Error decrementConsumableQtyForFeed",
+      );
     }
+    return next();
   };
 
   consumableModel.decrementUserConsumableBy1(data, callback);
@@ -316,13 +287,11 @@ module.exports.decrementConsumableQtyForFeed = (req, res, next) => {
 module.exports.logDogConsumableForFeed = (req, res, next) => {
   const data = { dog_id: req.dogId, consumable_id: req.consumableId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error) => {
     if (error) {
-      console.error("Error logDogConsumableForFeed:", error);
-      res.status(500).json(error);
-    } else {
-      next();
+      return respond.serverError(res, error, "Error logDogConsumableForFeed");
     }
+    return next();
   };
 
   consumableModel.insertDogConsumableLog(data, callback);
@@ -331,34 +300,55 @@ module.exports.logDogConsumableForFeed = (req, res, next) => {
 module.exports.addXpToDogForFeed = (req, res, next) => {
   const data = { dog_id: req.dogId, xp: req.item.xp };
 
-  const callback = (error, results, fields) => {
+  const callback = (error) => {
     if (error) {
-      console.error("Error addXpToDogForFeed:", error);
-      res.status(500).json(error);
-    } else {
-      next();
+      return respond.serverError(res, error, "Error addXpToDogForFeed");
     }
+    return next();
   };
 
   dogModel.addXpToDog(data, callback);
 };
 
-module.exports.sendFeedDogResponse = (req, res, next) => {
+module.exports.sendFeedDogResponse = (req, res) => {
   const data = { dog_id: req.dogId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error sendFeedDogResponse:", error);
-      res.status(500).json(error);
-    } else {
-      res.status(200).json({
-        message: "Dog fed successfully",
+      return respond.serverError(res, error, "Error sendFeedDogResponse");
+    }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Dog not found");
+    }
+
+    return respond.ok(
+      res,
+      {
         dog: results[0],
         consumable: req.item.name,
         xp_added: req.item.xp,
-      });
-    }
+      },
+      "Dog fed successfully",
+    );
   };
 
   dogModel.selectDogById(data, callback);
+};
+
+// GET /consumables/inventory/:user_id
+module.exports.listUserInventory = (req, res) => {
+  const userId = parseInt(req.params.user_id, 10);
+
+  if (Number.isNaN(userId) || userId <= 0) {
+    return respond.badRequest(res, "Error: user_id must be a positive number");
+  }
+
+  const data = { user_id: userId };
+
+  consumableModel.selectUserInventoryDetailed(data, (error, results) => {
+    if (error) {
+      return respond.serverError(res, error, "Error listUserInventory");
+    }
+    return respond.ok(res, results, "OK");
+  });
 };

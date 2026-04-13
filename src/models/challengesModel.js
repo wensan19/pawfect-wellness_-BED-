@@ -1,59 +1,78 @@
 const pool = require("../services/db");
 
-// POST /challenges
-module.exports.insertChallenge = (data, callback) => {
-  const SQLSTATEMENT = `
-    INSERT INTO WellnessChallenge (description, creator_id, points, category, xp_reward)
-    VALUES (?, ?, ?, ?, ?);
-  `;
-  const VALUES = [
-    data.description,
-    data.creator_id,
-    data.points,
-    data.category,
-    data.xp_reward,
-  ];
-  pool.query(SQLSTATEMENT, VALUES, callback);
-};
-
-// GET /challenges
-module.exports.selectAllChallenges = (callback) => {
-  const SQLSTATEMENT = `
-    SELECT challenge_id, description, creator_id, points
+module.exports.getAll = (callback) => {
+  const SQL = `
+    SELECT challenge_id, creator_id, description, points, category, xp_reward, created_at
     FROM WellnessChallenge
     ORDER BY challenge_id ASC;
   `;
-  pool.query(SQLSTATEMENT, callback);
+  pool.query(SQL, callback);
 };
 
-//  PUT/DELETE/Completion reward
-module.exports.selectChallengeById = (data, callback) => {
-  const SQLSTATEMENT = `
-    SELECT challenge_id, description, creator_id, points, category, xp_reward
+module.exports.getById = (challenge_id, callback) => {
+  const SQL = `
+    SELECT challenge_id, creator_id, description, points, category, xp_reward
     FROM WellnessChallenge
-    WHERE challenge_id = ?;
+    WHERE challenge_id = ?
+    LIMIT 1;
   `;
-  const VALUES = [data.challenge_id];
-  pool.query(SQLSTATEMENT, VALUES, callback);
+  pool.query(SQL, [challenge_id], callback);
 };
 
-// PUT /challenges/:challenge_id
-module.exports.updateChallenge = (data, callback) => {
-  const SQLSTATEMENT = `
+module.exports.create = (data, callback) => {
+  const SQL = `
+    INSERT INTO WellnessChallenge (creator_id, description, points, category, xp_reward)
+    VALUES (?, ?, ?, ?, ?);
+  `;
+  pool.query(
+    SQL,
+    [
+      data.creator_id,
+      data.description,
+      data.points,
+      data.category,
+      data.xp_reward,
+    ],
+    callback,
+  );
+};
+
+module.exports.update = (challenge_id, data, callback) => {
+  const SQL = `
     UPDATE WellnessChallenge
-    SET description = ?, points = ?
-    WHERE challenge_id = ?;
+    SET description=?, points=?, category=?, xp_reward=?
+    WHERE challenge_id=?;
   `;
-  const VALUES = [data.description, data.points, data.challenge_id];
-  pool.query(SQLSTATEMENT, VALUES, callback);
+  pool.query(
+    SQL,
+    [
+      data.description,
+      data.points,
+      data.category,
+      data.xp_reward,
+      challenge_id,
+    ],
+    callback,
+  );
 };
 
-// DELETE /challenges/:challenge_id
-module.exports.deleteChallengeById = (data, callback) => {
-  const SQLSTATEMENT = `
-    DELETE FROM WellnessChallenge
-    WHERE challenge_id = ?;
-  `;
-  const VALUES = [data.challenge_id];
-  pool.query(SQLSTATEMENT, VALUES, callback);
+module.exports.remove = (challenge_id, callback) => {
+  const SQL = `DELETE FROM WellnessChallenge WHERE challenge_id=?;`;
+  pool.query(SQL, [challenge_id], callback);
 };
+
+// --- aliases your controllers expect ---
+module.exports.selectAllChallenges = (callback) =>
+  module.exports.getAll(callback);
+
+module.exports.selectChallengeById = (data, callback) =>
+  module.exports.getById(data.challenge_id, callback);
+
+module.exports.insertChallenge = (data, callback) =>
+  module.exports.create(data, callback);
+
+module.exports.updateChallenge = (data, callback) =>
+  module.exports.update(data.challenge_id, data, callback);
+
+module.exports.deleteChallengeById = (data, callback) =>
+  module.exports.remove(data.challenge_id, callback);

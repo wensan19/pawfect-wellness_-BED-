@@ -1,144 +1,250 @@
+// src/middleware/validate.js
 const userModel = require("../models/userModel");
 
+// -------------------------------------------------------------
+// helpers
+// -------------------------------------------------------------
+function toInt(value) {
+  const n = parseInt(value, 10);
+  return Number.isNaN(n) ? null : n;
+}
+
+function toPositiveInt(value) {
+  const n = parseInt(value, 10);
+  if (Number.isNaN(n) || n <= 0) return null;
+  return n;
+}
+
+function isValidEmail(email) {
+  return typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+// -------------------------------------------------------------
+// body validators
+// -------------------------------------------------------------
 const requireBodyFields = (fields) => {
   return (req, res, next) => {
     if (!req.body) {
-      res.status(400).json({ message: "Error: request body is missing" });
-      return;
+      return res
+        .status(400)
+        .json({ message: "Error: request body is missing" });
     }
 
     for (let i = 0; i < fields.length; i++) {
       const f = fields[i];
       if (req.body[f] === undefined) {
-        res.status(400).json({ message: `Error: ${f} is undefined` });
-        return;
+        return res.status(400).json({ message: `Error: ${f} is undefined` });
       }
     }
 
-    next();
-  };
-};
-
-const requireIntParam = (paramName) => {
-  return (req, res, next) => {
-    if (req.params[paramName] === undefined) {
-      res.status(400).json({ message: `Error: ${paramName} is undefined` });
-      return;
-    }
-
-    const value = parseInt(req.params[paramName], 10);
-
-    if (Number.isNaN(value) || value <= 0) {
-      res
-        .status(400)
-        .json({ message: `Error: ${paramName} must be a positive integer` });
-      return;
-    }
-
-    req.params[paramName] = value;
-    next();
+    return next();
   };
 };
 
 const requireIntBody = (fieldName) => {
   return (req, res, next) => {
     if (!req.body || req.body[fieldName] === undefined) {
-      res.status(400).json({ message: `Error: ${fieldName} is undefined` });
-      return;
-    }
-
-    const value = parseInt(req.body[fieldName], 10);
-
-    if (Number.isNaN(value) || value < 0) {
-      res
+      return res
         .status(400)
-        .json({ message: `Error: ${fieldName} must be an integer (>= 0)` });
-      return;
+        .json({ message: `Error: ${fieldName} is undefined` });
     }
 
-    req.body[fieldName] = value;
-    next();
+    const n = toInt(req.body[fieldName]);
+    if (n === null) {
+      return res
+        .status(400)
+        .json({ message: `Error: ${fieldName} must be an integer` });
+    }
+
+    // normalize for controllers
+    req.body[fieldName] = n;
+    return next();
   };
 };
 
 const requirePositiveIntBody = (fieldName) => {
   return (req, res, next) => {
     if (!req.body || req.body[fieldName] === undefined) {
-      res.status(400).json({ message: `Error: ${fieldName} is undefined` });
-      return;
-    }
-
-    const value = parseInt(req.body[fieldName], 10);
-
-    if (Number.isNaN(value) || value <= 0) {
-      res
+      return res
         .status(400)
-        .json({ message: `Error: ${fieldName} must be a positive integer` });
-      return;
+        .json({ message: `Error: ${fieldName} is undefined` });
     }
 
-    req.body[fieldName] = value;
-    next();
+    const n = toPositiveInt(req.body[fieldName]);
+    if (n === null) {
+      return res.status(400).json({
+        message: `Error: ${fieldName} must be a positive integer`,
+      });
+    }
+
+    req.body[fieldName] = n;
+    return next();
   };
 };
 
 const requireNonEmptyStringBody = (fieldName) => {
   return (req, res, next) => {
     if (!req.body || req.body[fieldName] === undefined) {
-      res.status(400).json({ message: `Error: ${fieldName} is undefined` });
-      return;
+      return res
+        .status(400)
+        .json({ message: `Error: ${fieldName} is undefined` });
     }
 
-    if (typeof req.body[fieldName] !== "string") {
-      res.status(400).json({ message: `Error: ${fieldName} must be a string` });
-      return;
+    const s = String(req.body[fieldName]).trim();
+    if (!s) {
+      return res
+        .status(400)
+        .json({ message: `Error: ${fieldName} cannot be empty` });
     }
 
-    if (req.body[fieldName].trim().length === 0) {
-      res.status(400).json({ message: `Error: ${fieldName} cannot be empty` });
-      return;
-    }
-
-    req.body[fieldName] = req.body[fieldName].trim();
-    next();
+    // normalize for controllers
+    req.body[fieldName] = s;
+    return next();
   };
 };
 
-const checkUserExistsByBody = (req, res, next) => {
-  const userId = parseInt(req.body.user_id, 10);
+// -------------------------------------------------------------
+// param validators
+// -------------------------------------------------------------
+const requireIntParam = (paramName) => {
+  return (req, res, next) => {
+    const n = toInt(req.params[paramName]);
+    if (n === null) {
+      return res
+        .status(400)
+        .json({ message: `Error: ${paramName} must be an integer` });
+    }
+    req.params[paramName] = n; // normalize for controllers
+    return next();
+  };
+};
 
-  if (Number.isNaN(userId) || userId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: user_id must be a positive number" });
-    return;
+const requirePositiveIntParam = (paramName) => {
+  return (req, res, next) => {
+    const n = toPositiveInt(req.params[paramName]);
+    if (n === null) {
+      return res.status(400).json({
+        message: `Error: ${paramName} must be a positive integer`,
+      });
+    }
+    req.params[paramName] = n; // normalize for controllers
+    return next();
+  };
+};
+
+// -------------------------------------------------------------
+// normalizers + additional validators
+// -------------------------------------------------------------
+const normalizeEmailBody = (fieldName) => {
+  return (req, res, next) => {
+    const raw = req.body ? req.body[fieldName] : undefined;
+    req.body[fieldName] = String(raw || "")
+      .trim()
+      .toLowerCase();
+    return next();
+  };
+};
+
+const normalizeLowerTrimBody = (fieldName) => {
+  return (req, res, next) => {
+    const raw = req.body ? req.body[fieldName] : undefined;
+    req.body[fieldName] = String(raw || "")
+      .trim()
+      .toLowerCase();
+    return next();
+  };
+};
+
+const requireEmailBody = (fieldName) => {
+  return (req, res, next) => {
+    const value = req.body ? req.body[fieldName] : undefined;
+    if (!isValidEmail(value)) {
+      return res
+        .status(400)
+        .json({ message: "Error: valid email is required" });
+    }
+    return next();
+  };
+};
+
+const requireMinLenBody = (fieldName, minLen) => {
+  return (req, res, next) => {
+    const value = req.body ? req.body[fieldName] : undefined;
+
+    if (typeof value !== "string" || value.length < minLen) {
+      return res.status(400).json({
+        message: `Error: ${fieldName} must be at least ${minLen} characters`,
+      });
+    }
+
+    return next();
+  };
+};
+
+// ✅ NEW: optional reason normalizer (prevents crash)
+const normalizeOptionalReasonBody = (fieldName, maxLen) => {
+  return (req, res, next) => {
+    if (!req.body) req.body = {};
+
+    const raw = String(req.body[fieldName] || "").trim();
+
+    if (!raw) {
+      req.body[fieldName] = ""; // controller can default to "No reason"
+      return next();
+    }
+
+    req.body[fieldName] = raw.slice(0, maxLen);
+    return next();
+  };
+};
+
+// -------------------------------------------------------------
+// DB validators (no nested models)
+// -------------------------------------------------------------
+const checkUserExistsByBody = (req, res, next) => {
+  if (!req.body || req.body.user_id === undefined) {
+    return res.status(400).json({ message: "Error: user_id is undefined" });
   }
 
-  const data = { user_id: userId };
+  const user_id = toPositiveInt(req.body.user_id);
+  if (user_id === null) {
+    return res
+      .status(400)
+      .json({ message: "Error: user_id must be a positive integer" });
+  }
+
+  const data = { user_id };
 
   const callback = (error, results) => {
     if (error) {
-      res.status(500).json(error);
-      return;
+      console.error("Error checkUserExistsByBody:", error);
+      return res.status(500).json({ message: "Database error" });
     }
 
-    if (results.length === 0) {
-      res.status(404).json({ message: "Error: user_id not found" });
-      return;
+    if (!results || results.length === 0) {
+      return res.status(404).json({ message: "User not found" });
     }
 
-    next();
+    req.user = results[0];
+    req.body.user_id = user_id; // normalized
+    return next();
   };
 
   userModel.selectUserById(data, callback);
 };
 
-// export ALL functions together (prevents accidental overwrites)
+// ✅ export as an object ONCE (prevents overwriting)
 module.exports = {
   requireBodyFields,
   requireIntParam,
+  requirePositiveIntParam,
   requireIntBody,
   requirePositiveIntBody,
   requireNonEmptyStringBody,
+  normalizeEmailBody,
+  normalizeLowerTrimBody,
+  requireEmailBody,
+  requireMinLenBody,
+  normalizeOptionalReasonBody, // ✅ IMPORTANT
   checkUserExistsByBody,
 };

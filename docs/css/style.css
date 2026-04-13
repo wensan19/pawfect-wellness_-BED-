@@ -1,0 +1,510 @@
+:root {
+  --bg: #fbf7ff;
+  --bg2: #f7fbff;
+  --card: #ffffffcc;
+  --stroke: #e8dff8;
+  --ink: #2b2b2f;
+  --muted: #6b6b76;
+
+  --primary: #b79cff; /* lavender */
+  --primary2: #9fd7ff; /* baby blue */
+  --accent: #ffd1e8; /* pink */
+  --mint: #bff2dd; /* mint */
+  --warn: #ffb3b3;
+
+  --shadow: 0 12px 28px rgba(32, 24, 64, 0.1);
+  --radius: 18px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    Arial,
+    "Apple Color Emoji",
+    "Segoe UI Emoji";
+  color: var(--ink);
+
+  /* ✅ KEEP COLOUR, REMOVE SHAPES */
+  background:
+    radial-gradient(1000px 600px at 15% 10%, #efe7ff 0%, transparent 55%),
+    radial-gradient(900px 600px at 85% 15%, #e6f4ff 0%, transparent 55%),
+    radial-gradient(900px 600px at 60% 90%, #ffe9f4 0%, transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+
+  min-height: 100vh;
+  margin: 0;
+
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: cover;
+}
+
+/* ❌ REMOVED: paw pattern overlay
+   If you had caching / other CSS files, this guarantees it's gone. */
+body::before {
+  content: none !important;
+  display: none !important;
+}
+
+a {
+  color: inherit;
+}
+a:hover {
+  opacity: 0.9;
+}
+
+.navbar {
+  background: rgba(255, 255, 255, 0.78);
+  border-bottom: 1px solid var(--stroke);
+  backdrop-filter: blur(10px);
+}
+
+.navbar .nav-link {
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem !important;
+  margin: 0.1rem 0.15rem;
+}
+.navbar .nav-link.active,
+.navbar .nav-link:hover {
+  background: linear-gradient(
+    90deg,
+    rgba(183, 156, 255, 0.25),
+    rgba(159, 215, 255, 0.22)
+  );
+}
+
+.brand-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+}
+.brand-logo {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 8px 16px rgba(32, 24, 64, 0.12);
+  border: 1px solid var(--stroke);
+}
+
+.container-soft {
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.hero {
+  padding: 2.2rem 1.2rem;
+  border-radius: calc(var(--radius) + 6px);
+  background:
+    radial-gradient(
+      900px 260px at 20% 0%,
+      rgba(183, 156, 255, 0.25),
+      transparent 65%
+    ),
+    radial-gradient(
+      900px 260px at 80% 0%,
+      rgba(159, 215, 255, 0.22),
+      transparent 65%
+    ),
+    rgba(255, 255, 255, 0.72);
+  border: 1px solid var(--stroke);
+  box-shadow: var(--shadow);
+}
+
+.hero h1 {
+  font-weight: 900;
+  letter-spacing: -0.4px;
+}
+.hero p {
+  color: var(--muted);
+  margin: 0.4rem 0 0;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid var(--stroke);
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.btn-pastel {
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1rem;
+  font-weight: 700;
+  color: #1d1b24;
+  background: linear-gradient(
+    90deg,
+    rgba(183, 156, 255, 0.95),
+    rgba(159, 215, 255, 0.95)
+  );
+  box-shadow: 0 12px 20px rgba(32, 24, 64, 0.1);
+}
+.btn-pastel:hover {
+  transform: translateY(-1px);
+}
+.btn-soft {
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.78);
+  font-weight: 700;
+}
+.btn-danger-soft {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 179, 179, 0.8);
+  background: rgba(255, 179, 179, 0.25);
+  font-weight: 800;
+}
+
+.card-soft {
+  border-radius: var(--radius);
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 20px rgba(32, 24, 64, 0.08);
+}
+
+.badge-soft {
+  border-radius: 999px;
+  border: 1px solid var(--stroke);
+  padding: 0.35rem 0.6rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.form-control,
+.form-select {
+  border-radius: 14px;
+  border: 1px solid var(--stroke);
+  background: rgba(255, 255, 255, 0.85);
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: rgba(183, 156, 255, 0.8);
+  box-shadow: 0 0 0 0.25rem rgba(183, 156, 255, 0.18);
+}
+
+hr.soft {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(183, 156, 255, 0.45),
+    rgba(159, 215, 255, 0.45),
+    transparent
+  );
+  margin: 1.2rem 0;
+}
+
+.footer {
+  margin-top: 2rem;
+  padding: 1.6rem 0 2rem;
+  color: var(--muted);
+}
+.footer a {
+  text-decoration: none;
+}
+
+.toastbox {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  z-index: 9999;
+  width: min(420px, 92vw);
+}
+
+.toastitem {
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--stroke);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 0.85rem 1rem;
+  margin-top: 0.6rem;
+}
+
+.star {
+  cursor: pointer;
+  font-size: 1.35rem;
+  user-select: none;
+}
+.star.off {
+  opacity: 0.35;
+}
+
+.btn-success-soft {
+  border-radius: 999px;
+  border: 1px solid rgba(191, 242, 221, 0.95);
+  background: rgba(191, 242, 221, 0.45);
+  font-weight: 800;
+}
+.btn-success-soft:disabled {
+  opacity: 0.95;
+  cursor: not-allowed;
+}
+
+/* Dog House background image */
+.dog-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.dog-bg-img {
+  position: absolute;
+  right: -18px;
+  bottom: -10px;
+  width: 210px;
+  height: auto;
+  opacity: 0.16;
+  filter: saturate(1.08) contrast(1.05);
+  transform: rotate(-4deg);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+}
+
+.dog-bg-fade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(255, 255, 255, 0.36) 58%,
+    rgba(255, 255, 255, 0.12) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dog-content {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 420px) {
+  .dog-bg-img {
+    width: 160px;
+    right: -10px;
+    bottom: -6px;
+    opacity: 0.14;
+  }
+}
+
+/* Auth Gate */
+.auth-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.auth-gate-card {
+  width: min(520px, 100%);
+  background: var(--card);
+  border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 22px;
+  text-align: center;
+}
+
+.auth-gate-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.2px;
+  margin-bottom: 10px;
+}
+
+.auth-gate-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  object-fit: cover;
+  border: 1px solid var(--stroke);
+  box-shadow: 0 12px 22px rgba(32, 24, 64, 0.12);
+}
+
+.auth-gate-title {
+  font-size: 1.25rem;
+}
+
+.auth-gate-spinner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  margin: 12px auto 6px;
+  border: 4px solid rgba(183, 156, 255, 0.25);
+  border-top-color: var(--primary);
+  animation: authGateSpin 1s linear infinite;
+}
+
+@keyframes authGateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.auth-gate-notice {
+  width: min(440px, 100%);
+  margin: 10px auto 0;
+  cursor: default;
+  opacity: 0.95;
+}
+
+.auth-gate-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+}
+
+.auth-gate-actions a {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-gate-sub {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ============================================================
+   Shop + Dog House widgets
+   - Keeps cards the same size and consistent spacing
+   ============================================================ */
+
+/* ✅ Turn "list of cards" into a responsive grid (Shop page) */
+.grid-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+/* Shop.js adds mb-2; override so grid spacing is consistent */
+.grid-cards .card-soft {
+  margin: 0 !important;
+  height: 100%;
+}
+
+/* ✅ Present open button (Dogs page) */
+.present-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.85rem 1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 30px rgba(30, 41, 59, 0.08);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.15s ease;
+}
+
+.present-btn:hover {
+  transform: translateY(-1px);
+}
+
+.present-emoji {
+  font-size: 1.25rem;
+}
+
+/* ✅ Confetti layer (Dogs page) */
+.confetti-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+.confetti-piece {
+  position: absolute;
+  top: -10px;
+  font-size: 18px;
+  will-change: transform, opacity;
+  animation: confetti-fall 1200ms ease-out forwards;
+}
+
+@keyframes confetti-fall {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(var(--dx), var(--dy), 0) rotate(var(--rot));
+    opacity: 0;
+  }
+}
+
+/* ✅ Quick "pop" after feeding */
+.fed-pop {
+  animation: fedPop 520ms ease;
+}
+
+@keyframes fedPop {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.03);
+  }
+  60% {
+    transform: scale(0.995);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.treat-pill {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.85rem;
+}
+
+/* ✅ Dog cards: keep them tidy and consistent */
+.dog-card {
+  border-radius: var(--radius);
+}
+
+.dog-card .badge-soft {
+  line-height: 1;
+}
+
+@media (max-width: 420px) {
+  .grid-cards {
+    grid-template-columns: 1fr;
+  }
+}

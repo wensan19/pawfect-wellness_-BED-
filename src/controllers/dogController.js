@@ -1,130 +1,113 @@
 const model = require("../models/dogModel");
+const respond = require("../respond"); // ✅ add this
 
 // GET /dogs?owner_id=1
-module.exports.listDogs = (req, res, next) => {
+module.exports.listDogs = (req, res) => {
   if (req.query.owner_id !== undefined) {
     const ownerId = parseInt(req.query.owner_id, 10);
 
     if (Number.isNaN(ownerId) || ownerId <= 0) {
-      res
-        .status(400)
-        .json({ message: "Error: owner_id must be a positive number" });
-      return;
+      return respond.badRequest(
+        res,
+        "Error: owner_id must be a positive number",
+      );
     }
 
     const data = { owner_id: ownerId };
 
-    const callback = (error, results, fields) => {
+    const callback = (error, results) => {
       if (error) {
-        console.error("Error listDogs:", error);
-        res.status(500).json(error);
-      } else {
-        res.status(200).json(results);
+        return respond.serverError(res, error, "Error listDogs");
       }
+      return respond.ok(res, results, "OK");
     };
 
-    model.selectDogsByOwner(data, callback);
-    return;
+    return model.selectDogsByOwner(data, callback);
   }
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error listDogs:", error);
-      res.status(500).json(error);
-    } else {
-      res.status(200).json(results);
+      return respond.serverError(res, error, "Error listDogs");
     }
+    return respond.ok(res, results, "OK");
   };
 
-  model.selectAllDogs(callback);
+  return model.selectAllDogs(callback);
 };
 
 // GET /dogs/:id
-module.exports.getDog = (req, res, next) => {
+module.exports.getDog = (req, res) => {
   const dogId = parseInt(req.params.id, 10);
 
   if (Number.isNaN(dogId) || dogId <= 0) {
-    res.status(400).json({ message: "Error: id must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: id must be a positive number");
   }
 
   const data = { dog_id: dogId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error getDog:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "Dog not found" });
-      } else {
-        res.status(200).json(results[0]);
-      }
+      return respond.serverError(res, error, "Error getDog");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Dog not found");
+    }
+
+    // ✅ previously returned raw object; now consistent
+    return respond.ok(res, results[0], "OK");
   };
 
-  model.selectDogById(data, callback);
+  return model.selectDogById(data, callback);
 };
 
-// PUT /dogs/:id  body: { owner_id, nickname }
+// PUT /dogs/:id body: { owner_id, nickname }
 module.exports.checkRenameDogInputs = (req, res, next) => {
   if (
     !req.body ||
     req.body.owner_id === undefined ||
     req.body.nickname === undefined
   ) {
-    res
-      .status(400)
-      .json({ message: "Error: owner_id or nickname is undefined" });
-    return;
+    return respond.badRequest(res, "Error: owner_id or nickname is undefined");
   }
 
   const dogId = parseInt(req.params.id, 10);
   const ownerId = parseInt(req.body.owner_id, 10);
 
   if (Number.isNaN(dogId) || dogId <= 0) {
-    res.status(400).json({ message: "Error: id must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: id must be a positive number");
   }
 
   if (Number.isNaN(ownerId) || ownerId <= 0) {
-    res
-      .status(400)
-      .json({ message: "Error: owner_id must be a positive number" });
-    return;
+    return respond.badRequest(res, "Error: owner_id must be a positive number");
   }
 
   req.dogId = dogId;
   req.ownerId = ownerId;
-  next();
+  return next();
 };
 
 module.exports.loadDogForRename = (req, res, next) => {
   const data = { dog_id: req.dogId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error loadDogForRename:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "Dog not found" });
-      } else {
-        req.dog = results[0];
-        next();
-      }
+      return respond.serverError(res, error, "Error loadDogForRename");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Dog not found");
+    }
+    req.dog = results[0];
+    return next();
   };
 
-  model.selectDogById(data, callback);
+  return model.selectDogById(data, callback);
 };
 
 module.exports.checkRenameDogOwner = (req, res, next) => {
-  if (req.dog.owner_id != req.ownerId) {
-    res.status(403).json({ message: "Forbidden: not correct owner" });
-    return;
+  if (String(req.dog.owner_id) !== String(req.ownerId)) {
+    return respond.forbidden(res, "Forbidden: not correct owner");
   }
-  next();
+  return next();
 };
 
 module.exports.updateDogNickname = (req, res, next) => {
@@ -134,33 +117,33 @@ module.exports.updateDogNickname = (req, res, next) => {
     nickname: req.body.nickname,
   };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error updateDogNickname:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.affectedRows === 0) {
-        res.status(404).json({ message: "Dog not found" });
-      } else {
-        next();
-      }
+      return respond.serverError(res, error, "Error updateDogNickname");
     }
+    if (!results || results.affectedRows === 0) {
+      return respond.notFound(res, "Dog not found");
+    }
+    return next();
   };
 
-  model.updateDogNicknameByIdAndOwner(data, callback);
+  return model.updateDogNicknameByIdAndOwner(data, callback);
 };
 
-module.exports.sendRenamedDog = (req, res, next) => {
+module.exports.sendRenamedDog = (req, res) => {
   const data = { dog_id: req.dogId };
 
-  const callback = (error, results, fields) => {
+  const callback = (error, results) => {
     if (error) {
-      console.error("Error sendRenamedDog:", error);
-      res.status(500).json(error);
-    } else {
-      res.status(200).json(results[0]);
+      return respond.serverError(res, error, "Error sendRenamedDog");
     }
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "Dog not found");
+    }
+
+    // ✅ previously returned raw object; now consistent
+    return respond.ok(res, results[0], "Dog renamed successfully");
   };
 
-  model.selectDogById(data, callback);
+  return model.selectDogById(data, callback);
 };

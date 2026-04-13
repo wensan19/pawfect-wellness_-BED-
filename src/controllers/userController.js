@@ -1,129 +1,112 @@
 const userModel = require("../models/userModel");
+const respond = require("../respond"); // ✅ add this
 
-// GET /users
 module.exports.getAllUsers = (req, res) => {
-  const callback = (error, results) => {
+  userModel.selectAllUsers((error, results) => {
     if (error) {
-      console.error("Error getAllUsers:", error);
-      res.status(500).json(error);
-    } else {
-      res.status(200).json(results);
+      return respond.serverError(res, error, "Error getAllUsers");
     }
-  };
-
-  userModel.selectAllUsers(callback);
+    return respond.ok(res, results, "OK");
+  });
 };
 
-//409 if username already exists for POST /users
 module.exports.checkUsernameTaken = (req, res, next) => {
-  const data = { username: req.body.username };
-
-  const callback = (error, results) => {
-    if (error) {
-      console.error("Error checkUsernameTaken:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length > 0) {
-        res.status(409).json({ message: "Username already exists" });
-      } else {
-        next();
+  userModel.selectUserByUsername(
+    { username: req.body.username },
+    (error, results) => {
+      if (error) {
+        return respond.serverError(res, error, "Error checkUsernameTaken");
       }
-    }
-  };
-
-  userModel.selectUserByUsername(data, callback);
+      if (results && results.length > 0) {
+        return respond.conflict(res, "Username already exists");
+      }
+      return next();
+    },
+  );
 };
 
-// POST /users: insert user
 module.exports.createUser = (req, res, next) => {
-  const data = { username: req.body.username };
-
-  const callback = (error, results) => {
+  userModel.insertUser({ username: req.body.username }, (error, results) => {
     if (error) {
-      console.error("Error createUser:", error);
-      res.status(500).json(error);
-    } else {
-      req.new_user_id = results.insertId;
-      next();
+      return respond.serverError(res, error, "Error createUser");
     }
-  };
-
-  userModel.insertUser(data, callback);
+    req.new_user_id = results.insertId;
+    return next();
+  });
 };
 
-// POST /users: return inserted user
 module.exports.getCreatedUser = (req, res) => {
-  const data = { user_id: req.new_user_id };
-
-  const callback = (error, results) => {
+  userModel.selectUserById({ user_id: req.new_user_id }, (error, results) => {
     if (error) {
-      console.error("Error getCreatedUser:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "User not found" });
-      } else {
-        res.status(201).json(results[0]);
-      }
+      return respond.serverError(res, error, "Error getCreatedUser");
     }
-  };
+    if (!results || results.length === 0) {
+      return respond.notFound(res, "User not found");
+    }
 
-  userModel.selectUserById(data, callback);
+    // ✅ Previously you returned raw object with 201.
+    // Use helper so response shape is consistent.
+    return respond.created(res, results[0], "User created successfully");
+  });
 };
 
-//attach user by id
 module.exports.checkUserExists = (req, res, next) => {
-  const data = { user_id: req.params.user_id };
-
-  const callback = (error, results) => {
-    if (error) {
-      console.error("Error checkUserExists:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "User not found" });
-      } else {
-        req.user = results[0];
-        next();
+  userModel.selectUserById(
+    { user_id: req.params.user_id },
+    (error, results) => {
+      if (error) {
+        return respond.serverError(res, error, "Error checkUserExists");
       }
-    }
-  };
-
-  userModel.selectUserById(data, callback);
+      if (!results || results.length === 0) {
+        return respond.notFound(res, "User not found");
+      }
+      req.user = results[0];
+      return next();
+    },
+  );
 };
 
-// GET /users/:user_id (after checkUserExists)
 module.exports.returnUser = (req, res) => {
-  res.status(200).json(req.user);
+  return respond.ok(res, req.user, "OK");
 };
 
-// 409 if username belongs to another user
 module.exports.checkUsernameConflict = (req, res, next) => {
-  const data = { username: req.body.username };
-
-  const callback = (error, results) => {
-    if (error) {
-      console.error("Error checkUsernameConflict:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        next();
-        return;
+  userModel.selectUserByUsername(
+    { username: req.body.username },
+    (error, results) => {
+      if (error) {
+        return respond.serverError(res, error, "Error checkUsernameConflict");
       }
+
+      if (!results || results.length === 0) return next();
 
       const found = results[0];
-      if (found.user_id !== req.params.user_id) {
-        res.status(409).json({ message: "Username already exists" });
-      } else {
-        next();
+      if (String(found.user_id) !== String(req.params.user_id)) {
+        return respond.conflict(res, "Username already exists");
       }
-    }
-  };
 
-  userModel.selectUserByUsername(data, callback);
+      return next();
+    },
+  );
 };
 
-// PUT /users/:user_id after checkUserExists + conflict check
+module.exports.blockPointsChangeUnlessAdmin = (req, res, next) => {
+  const isAdmin = Boolean(res.locals.is_admin);
+  const currentPoints = Number(req.user ? req.user.points : 0);
+  const requestedPoints = Number(req.body ? req.body.points : 0);
+
+  if (isAdmin) return next();
+
+  if (requestedPoints !== currentPoints) {
+    return respond.forbidden(
+      res,
+      "Forbidden: points can only change via game actions (completions/shop/consumables)",
+    );
+  }
+
+  return next();
+};
+
 module.exports.updateUser = (req, res, next) => {
   const data = {
     user_id: req.params.user_id,
@@ -131,63 +114,47 @@ module.exports.updateUser = (req, res, next) => {
     points: req.body.points,
   };
 
-  const callback = (error, results) => {
+  userModel.updateUser(data, (error, results) => {
     if (error) {
-      console.error("Error updateUser:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.affectedRows === 0) {
-        res.status(404).json({ message: "User not found" });
-      } else {
-        next();
-      }
+      return respond.serverError(res, error, "Error updateUser");
     }
-  };
-
-  userModel.updateUser(data, callback);
+    if (!results || results.affectedRows === 0) {
+      return respond.notFound(res, "User not found");
+    }
+    return next();
+  });
 };
 
-// GET updated user and return 200
 module.exports.getUpdatedUser = (req, res) => {
-  const data = { user_id: req.params.user_id };
-
-  const callback = (error, results) => {
-    if (error) {
-      console.error("Error getUpdatedUser:", error);
-      res.status(500).json(error);
-    } else {
-      if (results.length === 0) {
-        res.status(404).json({ message: "User not found" });
-      } else {
-        res.status(200).json(results[0]);
+  userModel.selectUserById(
+    { user_id: req.params.user_id },
+    (error, results) => {
+      if (error) {
+        return respond.serverError(res, error, "Error getUpdatedUser");
       }
-    }
-  };
-
-  userModel.selectUserById(data, callback);
+      if (!results || results.length === 0) {
+        return respond.notFound(res, "User not found");
+      }
+      return respond.ok(res, results[0], "User updated successfully");
+    },
+  );
 };
 
-//leaderboard
-module.exports.getTopLeaderboard = (req, res, next) => {
+module.exports.getTopLeaderboard = (req, res) => {
   let limit = 10;
+
   if (req.query.limit !== undefined) {
     limit = parseInt(req.query.limit, 10);
+
     if (Number.isNaN(limit) || limit <= 0) {
-      res
-        .status(400)
-        .json({ message: "Error: limit must be a positive number" });
-      return;
+      return respond.badRequest(res, "Error: limit must be a positive number");
     }
   }
 
-  const data = { limit: limit };
-
-  const callback = (error, results, fields) => {
+  userModel.selectTopLeaderboard({ limit }, (error, results) => {
     if (error) {
-      console.error("Error getTopLeaderboard:", error);
-      res.status(500).json(error);
-    } else res.status(200).json(results);
-  };
-
-  userModel.selectTopLeaderboard(data, callback);
+      return respond.serverError(res, error, "Error getTopLeaderboard");
+    }
+    return respond.ok(res, results, "OK");
+  });
 };
